@@ -1,12 +1,37 @@
 const API = "https://api.mexc.com/api/v1/contract";
-const DAYS = 5, MINUTE = 60, CHUNK = 1800, REFRESH_MS = 60_000, ANOMALY_MULTIPLE = 2;
+const DAYS = 5, MINUTE = 60, CHUNK = 1800, REFRESH_MS = 60_000;
 const $ = (id) => document.getElementById(id);
-const state = { contracts: [], symbol: "BTC_USDT", candles: [], timer: null, seen: new Set(), lastClosedTime: 0, loading: false };
+const state = { contracts: [], symbol: "BTC_USDT", candles: [], timer: null, lastClosedTime: 0, loading: false, connectionFailed: false };
+let audioContext = null;
 const fmt = (n, max=2) => Number(n).toLocaleString("pt-BR",{maximumFractionDigits:max});
 const money = (n) => fmt(n, n < 1 ? 8 : 4);
 const dateTime = (seconds) => new Date(seconds*1000).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
 function toast(message){const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2800)}
 function setStatus(message,online=false){$("statusText").textContent=message;$("connectionDot").classList.toggle("online",online)}
+function playAlert(){
+  if(!$("soundAlert")?.checked)return;
+  try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return;
+    audioContext=audioContext||new AudioCtx();
+    if(audioContext.state==="suspended")audioContext.resume();
+    const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
+    oscillator.type="sine";oscillator.frequency.value=880;
+    gain.gain.setValueAtTime(0.0001,audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.12,audioContext.currentTime+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001,audioContext.currentTime+0.24);
+    oscillator.connect(gain);gain.connect(audioContext.destination);
+    oscillator.start();oscillator.stop(audioContext.currentTime+0.25);
+  }catch(e){console.warn("Som indisponível",e)}
+}
+function sendAlert(title,body,enabled=true){
+  if(!$("alertsEnabled").checked||!enabled)return;
+  toast(title+" · "+body);
+  playAlert();
+  if("Notification"in window&&Notification.permission==="granted"){
+    try{new Notification(title,{body,tag:title+"-"+state.symbol,renotify:true})}catch(e){console.warn("Notificação indisponível",e)}
+  }
+}
 async function getJSON(url){const response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);const json=await response.json();if(json.success===false)throw new Error(json.message||"Resposta inválida da MEXC");return json.data}
 async function loadContracts(){const data=await getJSON(API+"/detail/country");state.contracts=(Array.isArray(data)?data:[]).filter(c=>c.quoteCoin==="USDT"&&c.settleCoin==="USDT"&&c.futureType===1&&c.state===0&&!c.isHidden).sort((a,b)=>a.symbol.localeCompare(b.symbol));}
 function normalizeCandles(data){if(!data||!Array.isArray(data.time))return[];return data.time.map((t,i)=>({time:Number(t),open:Number(data.open[i]),close:Number(data.close[i]),high:Number(data.high[i]),low:Number(data.low[i]),volume:Number(data.vol[i]),amount:Number(data.amount?.[i]??0)})).filter(c=>Number.isFinite(c.volume)&&c.volume>=0)}
@@ -14,14 +39,69 @@ async function loadFiveDays(symbol){const end=Math.floor(Date.now()/1000),start=
 function candleChange(c){return c.open?((c.close-c.open)/c.open)*100:0}
 function volumeLabel(c){return c.amount>0?fmt(c.amount,0)+" USDT":fmt(c.volume,0)+" contratos"}
 function avg(arr){return arr.length?arr.reduce((s,c)=>s+c.volume,0)/arr.length:0}
-function notify(title,body){if(!$("alertsEnabled").checked||Notification.permission!=="granted")return;try{new Notification(title,{body,tag:title+state.symbol})}catch(e){console.warn("Notification unavailable",e)}}
 function renderEvent(prefix,c){if(!c){$(prefix+"Volume").textContent="—";$(prefix+"Time").textContent="Sem dados";$(prefix+"Change").textContent="—";$(prefix+"Open").textContent="—";$(prefix+"Close").textContent="—";return}$(prefix+"Volume").textContent=volumeLabel(c);$(prefix+"Time").textContent=dateTime(c.time);$(prefix+"Change").textContent=(candleChange(c)>=0?"+":"")+fmt(candleChange(c),3)+"%";$(prefix+"Open").textContent=money(c.open);$(prefix+"Close").textContent=money(c.close)}
-function render(candles){const closed=candles.filter(c=>c.time*1000< Date.now()-500);if(!closed.length)return;const positive=closed.filter(c=>c.close>=c.open),negative=closed.filter(c=>c.close<c.open);const buy=positive.reduce((a,b)=>!a||b.volume>a.volume?b:a,null),sell=negative.reduce((a,b)=>!a||b.volume>a.volume?b:a,null);renderEvent("buy",buy);renderEvent("sell",sell);const last=closed[closed.length-1],baseline=closed.slice(-61,-1),average=avg(baseline),ratio=average?last.volume/average:0;$("lastVolume").textContent=volumeLabel(last);$("averageVolume").textContent="Média: "+fmt(average,0)+" contratos";$("volumeMeter").style.width=Math.min(100,ratio/4*100)+"%";$("volumeComparison").textContent=average?fmt(ratio*100,0)+"% da média das 60 velas anteriores.":"Calculando média…";$("updatedAt").textContent=new Date().toLocaleTimeString("pt-BR");}
-function checkNewClosed(candles){const closed=candles.filter(c=>c.time*1000<Date.now()-500);if(!closed.length)return;const latest=closed[closed.length-1];if(!state.lastClosedTime){state.lastClosedTime=latest.time;return}const fresh=closed.filter(c=>c.time>state.lastClosedTime);if(!fresh.length)return;const previous=closed.filter(c=>c.time<fresh[0].time);const previousMax=previous.reduce((m,c)=>Math.max(m,c.volume),0);for(const c of fresh){const direction=c.close>=c.open?"POSITIVA":"NEGATIVA";if($("recordAlert").checked&&c.volume>previousMax&&previousMax>0){notify("Nova maior vela "+direction,state.symbol+" · "+volumeLabel(c)+" · "+dateTime(c.time));}const recent=closed.filter(x=>x.time<c.time).slice(-60),mean=avg(recent);if($("anomalyAlert").checked&&mean>0&&c.volume>=mean*ANOMALY_MULTIPLE){notify("Volume anormal · "+direction,state.symbol,volumeLabel(c)+" ("+fmt(c.volume/mean,1)+"x a média)");}}state.lastClosedTime=latest.time}
-async function refresh({initial=false}={}){if(state.loading)return;state.loading=true;try{setStatus("Buscando dados da MEXC…");const candles=await loadFiveDays(state.symbol);if(!candles.length)throw new Error("A MEXC não retornou velas para este contrato.");if(!initial)checkNewClosed(candles);state.candles=candles;render(candles);setStatus("Conectado · "+candles.length.toLocaleString("pt-BR")+" velas carregadas",true);}catch(error){console.error(error);setStatus("Falha ao atualizar: "+error.message);toast("Não foi possível atualizar os dados da MEXC.");}finally{state.loading=false}}
+function render(candles){const closed=candles.filter(c=>c.time*1000<Date.now()-500);if(!closed.length)return;const positive=closed.filter(c=>c.close>=c.open),negative=closed.filter(c=>c.close<c.open);const buy=positive.reduce((a,b)=>!a||b.volume>a.volume?b:a,null),sell=negative.reduce((a,b)=>!a||b.volume>a.volume?b:a:null);renderEvent("buy",buy);renderEvent("sell",sell);const last=closed[closed.length-1],baseline=closed.slice(-61,-1),average=avg(baseline),ratio=average?last.volume/average:0;$("lastVolume").textContent=volumeLabel(last);$("averageVolume").textContent="Média: "+fmt(average,0)+" contratos";$("volumeMeter").style.width=Math.min(100,ratio/4*100)+"%";$("volumeComparison").textContent=average?fmt(ratio*100,0)+"% da média das 60 velas anteriores.":"Calculando média…";$("updatedAt").textContent=new Date().toLocaleTimeString("pt-BR");}
+function checkDataHealth(candles){
+  const closed=candles.filter(c=>c.time*1000<Date.now()-500);
+  if(!closed.length)return;
+  const latest=closed[closed.length-1];
+  if(state.connectionFailed){
+    state.connectionFailed=false;
+    sendAlert("Conexão restabelecida",state.symbol+" · dados recebidos", $("connectionAlert").checked);
+  }else if(!state.lastClosedTime){
+    sendAlert("Monitor conectado",state.symbol+" · dados recebidos da MEXC", $("connectionAlert").checked);
+  }else if(latest.time>state.lastClosedTime){
+    sendAlert("Nova atualização recebida",state.symbol+" · volume da vela atualizado", $("updateAlert").checked);
+  }
+  state.lastClosedTime=Math.max(state.lastClosedTime,latest.time);
+}
+async function refresh({initial=false}={}){
+  if(state.loading)return;
+  state.loading=true;
+  try{
+    setStatus("Buscando dados da MEXC…");
+    const candles=await loadFiveDays(state.symbol);
+    if(!candles.length)throw new Error("A MEXC não retornou velas para este contrato.");
+    checkDataHealth(candles);
+    state.candles=candles;render(candles);
+    setStatus("Conectado · "+candles.length.toLocaleString("pt-BR")+" velas carregadas",true);
+  }catch(error){
+    console.error(error);
+    setStatus("Falha ao atualizar: "+error.message);
+    if(!state.connectionFailed){
+      state.connectionFailed=true;
+      sendAlert("Falha na conexão",state.symbol+" · "+error.message,$("failureAlert").checked);
+    }
+    toast("Não foi possível atualizar os dados da MEXC.");
+  }finally{state.loading=false}
+}
 function selectContract(symbol){state.symbol=symbol;$("activeSymbol").textContent=symbol.replace("_","").replace("USDT","USDT.P");$("searchResults").hidden=true;$("symbolSearch").value="";state.lastClosedTime=0;state.candles=[];refresh({initial:true});}
 function searchContracts(){const q=$("symbolSearch").value.trim().toUpperCase().replace(/USDT\.P?$/,"").replace(/USDT$/,"");const matches=state.contracts.filter(c=>c.symbol.replace("_","").includes(q)).slice(0,12);const box=$("searchResults");box.innerHTML="";for(const c of matches){const b=document.createElement("button");b.className="result-item";b.innerHTML="<strong>"+c.symbol.replace("_","")+".P</strong><small>Perpétuo USDT</small>";b.addEventListener("click",()=>selectContract(c.symbol));box.appendChild(b)}box.hidden=!matches.length;if(!matches.length)toast("Nenhum contrato USDT encontrado.");}
-async function enableNotifications(){if(!("Notification"in window)){toast("Este navegador não oferece notificações.");return}const permission=await Notification.requestPermission();toast(permission==="granted"?"Notificações ativadas neste dispositivo.":"Permissão de notificações não concedida.");}
-$("searchButton").addEventListener("click",searchContracts);$("symbolSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchContracts()});$("clearSearch").addEventListener("click",()=>{$("symbolSearch").value="";$("searchResults").hidden=true});$("enableNotifications").addEventListener("click",enableNotifications);$("alertsButton").addEventListener("click",enableNotifications);
-async function start(){if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(console.warn);try{await loadContracts();if(!state.contracts.some(c=>c.symbol==="BTC_USDT"))throw new Error("BTC_USDT não está disponível na lista de contratos perpétuos.");selectContract("BTC_USDT");state.timer=setInterval(()=>refresh(),REFRESH_MS);}catch(error){console.error(error);setStatus("Erro ao conectar: "+error.message);toast("Confira sua conexão e tente novamente.");}}
+async function enableNotifications(){
+  if(!("Notification"in window)){toast("Este navegador não oferece notificações; os avisos na tela continuam disponíveis.");return}
+  try{
+    if(window.AudioContext||window.webkitAudioContext){audioContext=audioContext||new (window.AudioContext||window.webkitAudioContext)();if(audioContext.state==="suspended")await audioContext.resume();}
+    const permission=await Notification.requestPermission();
+    toast(permission==="granted"?"Notificações ativadas neste dispositivo.":"Permissão de notificações não concedida.");
+    if(permission==="granted")sendAlert("Avisos ativados","O monitor avisará sobre conexão, atualização e falhas.",true);
+  }catch(e){toast("Não foi possível ativar as notificações neste navegador.");}
+}
+$("searchButton").addEventListener("click",searchContracts);
+$("symbolSearch").addEventListener("keydown",e=>{if(e.key==="Enter")searchContracts()});
+$("clearSearch").addEventListener("click",()=>{$("symbolSearch").value="";$("searchResults").hidden=true});
+$("enableNotifications").addEventListener("click",enableNotifications);
+$("alertsButton").addEventListener("click",enableNotifications);
+async function start(){
+  if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(console.warn);
+  try{
+    await loadContracts();
+    if(!state.contracts.some(c=>c.symbol==="BTC_USDT"))throw new Error("BTC_USDT não está disponível na lista de contratos perpétuos.");
+    selectContract("BTC_USDT");
+    state.timer=setInterval(()=>refresh(),REFRESH_MS);
+  }catch(error){
+    console.error(error);setStatus("Erro ao conectar: "+error.message);
+    sendAlert("Falha na conexão",error.message,$("failureAlert").checked);
+    toast("Confira sua conexão e tente novamente.");
+  }
+}
 start();
