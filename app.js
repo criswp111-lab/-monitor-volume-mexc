@@ -1,5 +1,5 @@
 // Endereço do seu Worker (sem barra no final)
-const API = "https://monitor-volume-proxy.SEU-SUBDOMINIO.workers.dev";
+const API = "https://monitor-volume-status.criswp111.workers.dev";
 const DAYS = 5, MINUTE = 60, CHUNK = 1800, REFRESH_MS = 60_000;
 const $ = (id) => document.getElementById(id);
 const state = { contracts: [], symbol: "BTC_USDT", candles: [], timer: null, lastClosedTime: 0, loading: false, connectionFailed: false };
