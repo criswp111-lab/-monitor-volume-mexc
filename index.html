@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d14">
+  <meta name="description" content="Monitor de volume de contratos perpétuos MEXC em velas de 1 minuto.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <title>Monitor de Volume</title>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark">▥</div>
+      <div class="brand-copy"><h1>Monitor de Volume</h1><p>FUTURES · VELAS DE 1 MIN · 5 DIAS</p></div>
+      <button id="alertsButton" class="icon-button" aria-label="Ativar notificações">♧</button>
+    </header>
+
+    <section class="market-strip">
+      <div><span class="eyebrow">CORRETORA</span><strong>MEXC FUTURES</strong></div>
+      <div><span class="eyebrow">CONTRATO</span><strong id="activeSymbol">BTCUSDT.P</strong></div>
+      <div><span class="eyebrow">PERÍODO</span><strong>5 DIAS</strong></div>
+    </section>
+
+    <section class="search-row">
+      <label class="search-box"><span>⌕</span><input id="symbolSearch" type="search" placeholder="Buscar contrato (ex.: ETH, SOL)"><button id="clearSearch" aria-label="Limpar busca">×</button></label>
+      <button id="searchButton" class="primary-button">BUSCAR</button>
+    </section>
+    <div id="searchResults" class="search-results" hidden></div>
+
+    <section class="status-row">
+      <span id="connectionDot" class="status-dot"></span>
+      <span id="statusText">Conectando à MEXC Futures…</span>
+      <span id="updatedAt" class="updated-at">—</span>
+    </section>
+
+    <section class="section-heading"><div><span class="eyebrow">DESTAQUES DO HISTÓRICO</span><h2>Maiores volumes</h2></div><span class="period-chip">ÚLTIMOS 5 DIAS</span></section>
+    <section class="event-card buy-card">
+      <div class="event-title"><span class="event-icon">↗</span><div><span class="eyebrow">MAIOR VELA POSITIVA</span><h3>Compradora</h3></div></div>
+      <div class="event-volume" id="buyVolume">—</div>
+      <div class="event-meta"><span id="buyTime">Aguardando dados</span><b id="buyChange">—</b></div>
+      <div class="price-line"><span>Abertura <b id="buyOpen">—</b></span><span>Fechamento <b id="buyClose">—</b></span></div>
+    </section>
+
+    <section class="event-card sell-card">
+      <div class="event-title"><span class="event-icon">↘</span><div><span class="eyebrow">MAIOR VELA NEGATIVA</span><h3>Vendedora</h3></div></div>
+      <div class="event-volume" id="sellVolume">—</div>
+      <div class="event-meta"><span id="sellTime">Aguardando dados</span><b id="sellChange">—</b></div>
+      <div class="price-line"><span>Abertura <b id="sellOpen">—</b></span><span>Fechamento <b id="sellClose">—</b></span></div>
+    </section>
+
+    <section class="metric-card">
+      <div class="metric-heading"><span class="metric-icon">◉</span><div><span class="eyebrow">ÚLTIMA VELA FECHADA</span><h3>Volume atual</h3></div></div>
+      <div class="metric-values"><strong id="lastVolume">—</strong><span id="averageVolume">Média: —</span></div>
+      <div class="meter-track"><div id="volumeMeter" class="meter-fill"></div></div>
+      <p id="volumeComparison" class="muted">Comparação com a média das velas anteriores.</p>
+    </section>
+
+    <section class="alerts-card">
+      <div class="alerts-header"><div><span class="eyebrow">AVISOS NO DISPOSITIVO</span><h2>Alertas</h2></div><label class="switch"><input id="alertsEnabled" type="checkbox" checked><span></span></label></div>
+      <label class="check-row"><input id="recordAlert" type="checkbox" checked><span>Nova maior vela positiva ou negativa</span></label>
+      <label class="check-row"><input id="anomalyAlert" type="checkbox" checked><span>Volume anormal (a partir de 200% da média)</span></label>
+      <button id="enableNotifications" class="secondary-button">ATIVAR NOTIFICAÇÕES</button>
+      <p class="muted small">Os avisos do navegador funcionam enquanto o monitor estiver aberto. Avisos confiáveis com o app totalmente fechado exigem um serviço de monitoramento em servidor.</p>
+    </section>
+
+    <footer><span>●</span><b>Monitor MEXC Futures</b><span id="refreshLabel">Atualização automática a cada minuto</span></footer>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
