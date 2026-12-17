@@ -4,70 +4,71 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090d14">
-  <meta name="description" content="Monitor de volume de contratos perpétuos MEXC em velas de 1 minuto.">
+  <meta name="description" content="Demonstração de painel de volume com dados simulados.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
-  <title>Monitor de Volume</title>
+  <title>Monitor de Volume — Demonstração</title>
 </head>
 <body>
   <main class="app-shell">
     <header class="topbar">
       <div class="brand-mark">▥</div>
-      <div class="brand-copy"><h1>Monitor de Volume</h1><p>FUTURES · VELAS DE 1 MIN · 5 DIAS</p></div>
+      <div class="brand-copy"><h1>Monitor de Volume</h1><p>MODO DE DEMONSTRAÇÃO · DADOS SIMULADOS</p></div>
       <button id="alertsButton" class="icon-button" aria-label="Ativar notificações">♧</button>
     </header>
 
     <section class="market-strip">
-      <div><span class="eyebrow">CORRETORA</span><strong>MEXC FUTURES</strong></div>
-      <div><span class="eyebrow">CONTRATO</span><strong id="activeSymbol">BTCUSDT.P</strong></div>
-      <div><span class="eyebrow">PERÍODO</span><strong>5 DIAS</strong></div>
+      <div><span class="eyebrow">FONTE</span><strong>SIMULADOR</strong></div>
+      <div><span class="eyebrow">CANAL ATIVO</span><strong id="activeSymbol">CANAL A</strong></div>
+      <div><span class="eyebrow">ATUALIZAÇÃO</span><strong>8 SEG</strong></div>
     </section>
 
     <section class="search-row">
-      <label class="search-box"><span>⌕</span><input id="symbolSearch" type="search" placeholder="Buscar contrato (ex.: ETH, SOL)"><button id="clearSearch" aria-label="Limpar busca">×</button></label>
+      <label class="search-box"><span>⌕</span><input id="symbolSearch" type="search" placeholder="Selecionar canal A, B ou C"><button id="clearSearch" aria-label="Limpar busca">×</button></label>
       <button id="searchButton" class="primary-button">BUSCAR</button>
     </section>
     <div id="searchResults" class="search-results" hidden></div>
 
     <section class="status-row">
-      <span id="connectionDot" class="status-dot"></span>
-      <span id="statusText">Conectando à MEXC Futures…</span>
+      <span id="connectionDot" class="status-dot online"></span>
+      <span id="statusText">Simulador ativo · dados fictícios</span>
       <span id="updatedAt" class="updated-at">—</span>
     </section>
 
-    <section class="section-heading"><div><span class="eyebrow">DESTAQUES DO HISTÓRICO</span><h2>Maiores volumes</h2></div><span class="period-chip">ÚLTIMOS 5 DIAS</span></section>
+    <section class="section-heading"><div><span class="eyebrow">AMOSTRAS SIMULADAS</span><h2>Maiores volumes</h2></div><span class="period-chip">SESSÃO ATUAL</span></section>
     <section class="event-card buy-card">
-      <div class="event-title"><span class="event-icon">↗</span><div><span class="eyebrow">MAIOR VELA POSITIVA</span><h3>Compradora</h3></div></div>
+      <div class="event-title"><span class="event-icon">↗</span><div><span class="eyebrow">MAIOR REGISTRO POSITIVO</span><h3>Canal positivo</h3></div></div>
       <div class="event-volume" id="buyVolume">—</div>
-      <div class="event-meta"><span id="buyTime">Aguardando dados</span><b id="buyChange">—</b></div>
-      <div class="price-line"><span>Abertura <b id="buyOpen">—</b></span><span>Fechamento <b id="buyClose">—</b></span></div>
+      <div class="event-meta"><span id="buyTime">Aguardando amostras</span><b id="buyChange">—</b></div>
+      <div class="price-line"><span>Leitura inicial <b id="buyOpen">—</b></span><span>Leitura final <b id="buyClose">—</b></span></div>
     </section>
 
     <section class="event-card sell-card">
-      <div class="event-title"><span class="event-icon">↘</span><div><span class="eyebrow">MAIOR VELA NEGATIVA</span><h3>Vendedora</h3></div></div>
+      <div class="event-title"><span class="event-icon">↘</span><div><span class="eyebrow">MAIOR REGISTRO NEGATIVO</span><h3>Canal negativo</h3></div></div>
       <div class="event-volume" id="sellVolume">—</div>
-      <div class="event-meta"><span id="sellTime">Aguardando dados</span><b id="sellChange">—</b></div>
-      <div class="price-line"><span>Abertura <b id="sellOpen">—</b></span><span>Fechamento <b id="sellClose">—</b></span></div>
+      <div class="event-meta"><span id="sellTime">Aguardando amostras</span><b id="sellChange">—</b></div>
+      <div class="price-line"><span>Leitura inicial <b id="sellOpen">—</b></span><span>Leitura final <b id="sellClose">—</b></span></div>
     </section>
 
     <section class="metric-card">
-      <div class="metric-heading"><span class="metric-icon">◉</span><div><span class="eyebrow">ÚLTIMA VELA FECHADA</span><h3>Volume atual</h3></div></div>
+      <div class="metric-heading"><span class="metric-icon">◉</span><div><span class="eyebrow">ÚLTIMA AMOSTRA</span><h3>Volume registrado</h3></div></div>
       <div class="metric-values"><strong id="lastVolume">—</strong><span id="averageVolume">Média: —</span></div>
       <div class="meter-track"><div id="volumeMeter" class="meter-fill"></div></div>
-      <p id="volumeComparison" class="muted">Comparação com a média das velas anteriores.</p>
+      <p id="volumeComparison" class="muted">Os números são fictícios e servem apenas para testar a interface.</p>
     </section>
 
     <section class="alerts-card">
-      <div class="alerts-header"><div><span class="eyebrow">AVISOS NO DISPOSITIVO</span><h2>Alertas</h2></div><label class="switch"><input id="alertsEnabled" type="checkbox" checked><span></span></label></div>
-      <label class="check-row"><input id="connectionAlert" type="checkbox" checked><span>Avisar quando conectar ou reconectar</span></label>
-      <label class="check-row"><input id="updateAlert" type="checkbox" checked><span>Avisar quando uma nova vela for recebida</span></label>
-      <label class="check-row"><input id="failureAlert" type="checkbox" checked><span>Avisar quando a conexão falhar</span></label>
+      <div class="alerts-header"><div><span class="eyebrow">TESTE DO DISPOSITIVO</span><h2>Notificações</h2></div><label class="switch"><input id="alertsEnabled" type="checkbox" checked><span></span></label></div>
+      <label class="check-row"><input id="connectionAlert" type="checkbox" checked><span>Avisar ao iniciar o simulador</span></label>
+      <label class="check-row"><input id="updateAlert" type="checkbox" checked><span>Avisar em novas amostras simuladas</span></label>
+      <label class="check-row"><input id="failureAlert" type="checkbox" checked><span>Testar aviso de falha simulada</span></label>
       <label class="check-row"><input id="soundAlert" type="checkbox" checked><span>Som nos avisos</span></label>
       <button id="enableNotifications" class="secondary-button">ATIVAR NOTIFICAÇÕES</button>
-      <p class="muted small">Os avisos confirmam o recebimento dos dados e o estado da conexão. No Android, permita notificações quando solicitado. O monitor precisa permanecer aberto para acompanhar as atualizações.</p>
+      <button id="simulateFailure" class="secondary-button">TESTAR AVISO DE FALHA</button>
+      <p class="muted small">Este aplicativo usa somente valores gerados localmente. Não consulta corretoras, ativos financeiros ou serviços externos. Para testar notificações, permita o acesso quando o Android solicitar.</p>
     </section>
 
-    <footer><span>●</span><b>Monitor MEXC Futures</b><span id="refreshLabel">Atualização automática a cada minuto</span></footer>
+    <footer><span>●</span><b>Modo demonstração</b><span id="refreshLabel">Dados simulados localmente</span></footer>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </main>
   <script src="app.js"></script>
