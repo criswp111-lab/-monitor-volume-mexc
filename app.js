@@ -1,4 +1,4 @@
-const API = "https://contract.mexc.com/api/v1/contract";
+const API = "https://api.mexc.com/api/v1/contract";
 const DAYS = 5, MINUTE = 60, CHUNK = 1800, REFRESH_MS = 60_000, ANOMALY_MULTIPLE = 2;
 const $ = (id) => document.getElementById(id);
 const state = { contracts: [], symbol: "BTC_USDT", candles: [], timer: null, seen: new Set(), lastClosedTime: 0, loading: false };
