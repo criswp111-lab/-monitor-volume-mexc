@@ -59,10 +59,12 @@
 
     <section class="alerts-card">
       <div class="alerts-header"><div><span class="eyebrow">AVISOS NO DISPOSITIVO</span><h2>Alertas</h2></div><label class="switch"><input id="alertsEnabled" type="checkbox" checked><span></span></label></div>
-      <label class="check-row"><input id="recordAlert" type="checkbox" checked><span>Nova maior vela positiva ou negativa</span></label>
-      <label class="check-row"><input id="anomalyAlert" type="checkbox" checked><span>Volume anormal (a partir de 200% da média)</span></label>
+      <label class="check-row"><input id="connectionAlert" type="checkbox" checked><span>Avisar quando conectar ou reconectar</span></label>
+      <label class="check-row"><input id="updateAlert" type="checkbox" checked><span>Avisar quando uma nova vela for recebida</span></label>
+      <label class="check-row"><input id="failureAlert" type="checkbox" checked><span>Avisar quando a conexão falhar</span></label>
+      <label class="check-row"><input id="soundAlert" type="checkbox" checked><span>Som nos avisos</span></label>
       <button id="enableNotifications" class="secondary-button">ATIVAR NOTIFICAÇÕES</button>
-      <p class="muted small">Os avisos do navegador funcionam enquanto o monitor estiver aberto. Avisos confiáveis com o app totalmente fechado exigem um serviço de monitoramento em servidor.</p>
+      <p class="muted small">Os avisos confirmam o recebimento dos dados e o estado da conexão. No Android, permita notificações quando solicitado. O monitor precisa permanecer aberto para acompanhar as atualizações.</p>
     </section>
 
     <footer><span>●</span><b>Monitor MEXC Futures</b><span id="refreshLabel">Atualização automática a cada minuto</span></footer>
