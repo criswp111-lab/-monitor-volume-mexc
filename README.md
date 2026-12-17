@@ -1,37 +1,44 @@
 # Monitor de Volume MEXC
 
-Aplicação web mobile-first para acompanhar contratos perpétuos USDT da MEXC, sem gráficos.
+Aplicação web mobile-first para consultar dados públicos de contratos perpétuos USDT da MEXC, sem gráficos.
 
-## Configuração inicial
-- Contrato padrão na interface: **BTCUSDT.P** (símbolo da API: `BTC_USDT`).
-- Mercado: MEXC Futures, contratos perpétuos liquidados em USDT.
-- Intervalo: velas de 1 minuto.
-- Janela histórica: últimos 5 dias (até 7.200 velas).
-- Pesquisa de outros contratos pela lupa/campo de busca.
-- Destaques: maior vela positiva e maior vela negativa por volume.
-- Alerta de volume anormal: vela fechada com pelo menos 2x a média das 60 velas anteriores.
+## Configuração
+- Contrato padrão: **BTCUSDT.P** (símbolo da API: `BTC_USDT`).
+- Velas de 1 minuto e histórico dos últimos 5 dias.
+- Busca de outros contratos perpétuos USDT.
+- Destaques do maior volume em velas positivas e negativas.
+- Aviso de volume anormal comparado à média das 60 velas anteriores.
+- O app não solicita chave API e não envia ordens.
 
-## Executar
-Abra `index.html` por um servidor HTTPS/localhost (não pelo protocolo `file://`). O projeto é uma PWA inicial; publique os arquivos estáticos em um host HTTPS para testar instalação e notificações no navegador.
+## Proxy gratuito (Cloudflare Workers)
+A API da MEXC pode bloquear chamadas feitas diretamente pelo navegador por CORS. O arquivo `cloudflare-worker.js` contém um proxy restrito aos dois endpoints públicos usados pelo monitor e ao domínio deste GitHub Pages.
 
-## Dados e interpretação
-A aplicação usa somente endpoints públicos de dados de mercado da MEXC Futures. Não solicita chave API e não envia ordens. O rótulo “positiva/negativa” é determinado pela relação entre abertura e fechamento da vela; isso não é o mesmo que medir o fluxo agressor real de compras e vendas.
+1. Crie uma conta gratuita no Cloudflare.
+2. No painel, abra **Workers & Pages** e escolha **Create application** / **Create Worker**.
+3. Dê um nome ao Worker e crie-o.
+4. Abra **Edit code** e substitua o código de exemplo pelo conteúdo completo de `cloudflare-worker.js` deste repositório.
+5. Clique em **Deploy**. O Cloudflare mostrará um endereço terminado em `.workers.dev`.
+6. Abra `config.js` neste repositório e substitua o valor vazio por esse endereço, acrescentando `/api/v1/contract`. Exemplo de formato: `https://nome-do-seu-worker.seu-identificador.workers.dev/api/v1/contract`.
+7. Salve a alteração. Aguarde o GitHub Pages publicar e recarregue o monitor.
 
-A API limita o retorno de candles por chamada; por isso o histórico de cinco dias é solicitado em blocos. Consulte a documentação oficial da MEXC Futures para os endpoints e limites atuais:
-- [Documentação MEXC Futures](https://www.mexc.io/api-docs/futures/integration-guide)
-- [Dados de candles](https://www.mexc.io/api-docs/futures/market-endpoints/get-candlestick-data)
-- [Informações de contratos](https://www.mexc.io/api-docs/futures/market-endpoints/get-contract-info)
+**Importante:** não coloque senhas, tokens ou chaves API no código. Este proxy usa somente dados públicos e aceita requisições GET do domínio do aplicativo. O endereço do Worker é público, mas os endpoints permitidos são limitados.
 
-## Limitações desta primeira etapa
-- Atualização automática ocorre enquanto a página/app está aberta.
-- Notificações do navegador dependem de permissão e do suporte do dispositivo.
-- Monitoramento e notificações confiáveis com o app totalmente encerrado exigem backend sempre ativo e push notifications; isso ainda não está implementado.
-- O acesso direto à API pelo navegador pode depender de CORS e das políticas atuais da MEXC; precisa ser testado no ambiente publicado.
-- Ainda não é um APK Android.
+## Gratuito
+O plano Workers Free oferece atualmente até 100.000 requisições por dia e 10 ms de CPU por requisição. O monitor consulta os dados em pequenos blocos e atualiza uma vez por minuto. Os limites são compartilhados com outros Workers da mesma conta; se forem excedidos, o serviço pode parar até a cota diária reiniciar. Consulte os limites atuais antes de usar: https://developers.cloudflare.com/workers/platform/limits/
+
+## Interpretação dos dados
+“Vela positiva” e “vela negativa” indicam apenas se o fechamento ficou acima ou abaixo da abertura. Isso não identifica diretamente quem iniciou as negociações. Os dados são informativos e não constituem sinais de compra ou venda.
+
+## Limitações
+- Alertas do navegador funcionam enquanto a página/app está aberto e as permissões estão concedidas.
+- Alertas confiáveis com o app totalmente fechado exigem outro serviço de monitoramento e notificações push.
+- Este projeto é uma aplicação web/PWA, não um APK Android.
 
 ## Arquivos
-- `index.html`: interface sem gráfico.
-- `styles.css`: tema escuro responsivo.
-- `app.js`: busca de contratos, histórico, cálculos e alertas enquanto aberto.
+- `index.html`: interface.
+- `styles.css`: visual responsivo.
+- `app.js`: consulta, histórico, cálculos e alertas.
+- `config.js`: endereço do proxy.
+- `cloudflare-worker.js`: proxy Cloudflare gratuito.
 - `manifest.webmanifest` e `sw.js`: base PWA/offline.
-- `docs/LOGICA.md`: regras de cálculo e limitações.
+- `docs/LOGICA.md`: regras de cálculo.
