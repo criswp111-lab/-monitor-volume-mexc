@@ -1,4 +1,5 @@
-const API = "https://api.mexc.com/api/v1/contract";
+// Endereço do seu Worker (sem barra no final)
+const API = "https://monitor-volume-proxy.SEU-SUBDOMINIO.workers.dev";
 const DAYS = 5, MINUTE = 60, CHUNK = 1800, REFRESH_MS = 60_000;
 const $ = (id) => document.getElementById(id);
 const state = { contracts: [], symbol: "BTC_USDT", candles: [], timer: null, lastClosedTime: 0, loading: false, connectionFailed: false };
@@ -29,10 +30,10 @@ function sendAlert(title,body,enabled=true){
   toast(title+" · "+body);
   playAlert();
   if("Notification"in window&&Notification.permission==="granted"){
-    try{new Notification(title,{body,tag:title+"-"+state.symbol,renotify:true})}catch(e){console.warn("Notificação indisponível",e)}
+    navigator.serviceWorker?.ready.then(r=>r.showNotification(title,{body,tag:title+"-"+state.symbol,renotify:true,icon:"icon-192.png"})).catch(e=>console.warn("Notificação indisponível",e));
   }
 }
-async function getJSON(url){const response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error("HTTP "+response.status);const json=await response.json();if(json.success===false)throw new Error(json.message||"Resposta inválida da MEXC");return json.data}
+async function getJSON(url){if(API.includes("SEU-SUBDOMINIO"))throw new Error("configure o endereço do Worker no app.js");let response;try{response=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(12000)})}catch(e){throw new Error(navigator.onLine?"sem resposta do Worker (endereço, CORS ou rede)":"celular sem internet")}if(!response.ok)throw new Error("HTTP "+response.status);const json=await response.json();if(json.success===false)throw new Error(json.message||"Resposta inválida da MEXC");return json.data}
 async function loadContracts(){const data=await getJSON(API+"/detail/country");state.contracts=(Array.isArray(data)?data:[]).filter(c=>c.quoteCoin==="USDT"&&c.settleCoin==="USDT"&&c.futureType===1&&c.state===0&&!c.isHidden).sort((a,b)=>a.symbol.localeCompare(b.symbol));}
 function normalizeCandles(data){if(!data||!Array.isArray(data.time))return[];return data.time.map((t,i)=>({time:Number(t),open:Number(data.open[i]),close:Number(data.close[i]),high:Number(data.high[i]),low:Number(data.low[i]),volume:Number(data.vol[i]),amount:Number(data.amount?.[i]??0)})).filter(c=>Number.isFinite(c.volume)&&c.volume>=0)}
 async function loadFiveDays(symbol){const end=Math.floor(Date.now()/1000),start=end-DAYS*86400;const all=[];for(let cursor=start;cursor<end;cursor+=CHUNK*MINUTE){const chunkEnd=Math.min(end,cursor+CHUNK*MINUTE);const url=API+"/kline/"+encodeURIComponent(symbol)+"?interval=Min1&start="+cursor+"&end="+chunkEnd;const data=await getJSON(url);all.push(...normalizeCandles(data));}const unique=new Map(all.map(c=>[c.time,c]));return [...unique.values()].sort((a,b)=>a.time-b.time).filter(c=>c.time>=start&&c.time<=end)}
@@ -40,9 +41,9 @@ function candleChange(c){return c.open?((c.close-c.open)/c.open)*100:0}
 function volumeLabel(c){return c.amount>0?fmt(c.amount,0)+" USDT":fmt(c.volume,0)+" contratos"}
 function avg(arr){return arr.length?arr.reduce((s,c)=>s+c.volume,0)/arr.length:0}
 function renderEvent(prefix,c){if(!c){$(prefix+"Volume").textContent="—";$(prefix+"Time").textContent="Sem dados";$(prefix+"Change").textContent="—";$(prefix+"Open").textContent="—";$(prefix+"Close").textContent="—";return}$(prefix+"Volume").textContent=volumeLabel(c);$(prefix+"Time").textContent=dateTime(c.time);$(prefix+"Change").textContent=(candleChange(c)>=0?"+":"")+fmt(candleChange(c),3)+"%";$(prefix+"Open").textContent=money(c.open);$(prefix+"Close").textContent=money(c.close)}
-function render(candles){const closed=candles.filter(c=>c.time*1000<Date.now()-500);if(!closed.length)return;const positive=closed.filter(c=>c.close>=c.open),negative=closed.filter(c=>c.close<c.open);const buy=positive.reduce((a,b)=>!a||b.volume>a.volume?b:a,null),sell=negative.reduce((a,b)=>!a||b.volume>a.volume?b:a,null);renderEvent("buy",buy);renderEvent("sell",sell);const last=closed[closed.length-1],baseline=closed.slice(-61,-1),average=avg(baseline),ratio=average?last.volume/average:0;$("lastVolume").textContent=volumeLabel(last);$("averageVolume").textContent="Média: "+fmt(average,0)+" contratos";$("volumeMeter").style.width=Math.min(100,ratio/4*100)+"%";$("volumeComparison").textContent=average?fmt(ratio*100,0)+"% da média das 60 velas anteriores.":"Calculando média…";$("updatedAt").textContent=new Date().toLocaleTimeString("pt-BR");}
+function render(candles){const closed=candles.filter(c=>(c.time+MINUTE)*1000<=Date.now());if(!closed.length)return;const positive=closed.filter(c=>c.close>=c.open),negative=closed.filter(c=>c.close<c.open);const buy=positive.reduce((a,b)=>!a||b.volume>a.volume?b:a,null),sell=negative.reduce((a,b)=>!a||b.volume>a.volume?b:a,null);renderEvent("buy",buy);renderEvent("sell",sell);const last=closed[closed.length-1],baseline=closed.slice(-61,-1),average=avg(baseline),ratio=average?last.volume/average:0;$("lastVolume").textContent=volumeLabel(last);$("averageVolume").textContent="Média: "+fmt(average,0)+" contratos";$("volumeMeter").style.width=Math.min(100,ratio/4*100)+"%";$("volumeComparison").textContent=average?fmt(ratio*100,0)+"% da média das 60 velas anteriores.":"Calculando média…";$("updatedAt").textContent=new Date().toLocaleTimeString("pt-BR");}
 function checkDataHealth(candles){
-  const closed=candles.filter(c=>c.time*1000<Date.now()-500);
+  const closed=candles.filter(c=>(c.time+MINUTE)*1000<=Date.now());
   if(!closed.length)return;
   const latest=closed[closed.length-1];
   if(state.connectionFailed){
@@ -58,9 +59,11 @@ function checkDataHealth(candles){
 async function refresh({initial=false}={}){
   if(state.loading)return;
   state.loading=true;
+  const symbol=state.symbol;
   try{
     setStatus("Buscando dados da MEXC…");
-    const candles=await loadFiveDays(state.symbol);
+    const candles=await loadFiveDays(symbol);
+    if(symbol!==state.symbol)return;
     if(!candles.length)throw new Error("A MEXC não retornou velas para este contrato.");
     checkDataHealth(candles);
     state.candles=candles;render(candles);
@@ -73,7 +76,7 @@ async function refresh({initial=false}={}){
       sendAlert("Falha na conexão",state.symbol+" · "+error.message,$("failureAlert").checked);
     }
     toast("Não foi possível atualizar os dados da MEXC.");
-  }finally{state.loading=false}
+  }finally{state.loading=false;if(symbol!==state.symbol)refresh()}
 }
 function selectContract(symbol){state.symbol=symbol;$("activeSymbol").textContent=symbol.replace("_","").replace("USDT","USDT.P");$("searchResults").hidden=true;$("symbolSearch").value="";state.lastClosedTime=0;state.candles=[];refresh({initial:true});}
 function searchContracts(){const q=$("symbolSearch").value.trim().toUpperCase().replace(/USDT\.P?$/,"").replace(/USDT$/,"");const matches=state.contracts.filter(c=>c.symbol.replace("_","").includes(q)).slice(0,12);const box=$("searchResults");box.innerHTML="";for(const c of matches){const b=document.createElement("button");b.className="result-item";b.innerHTML="<strong>"+c.symbol.replace("_","")+".P</strong><small>Perpétuo USDT</small>";b.addEventListener("click",()=>selectContract(c.symbol));box.appendChild(b)}box.hidden=!matches.length;if(!matches.length)toast("Nenhum contrato USDT encontrado.");}
@@ -100,8 +103,8 @@ async function start(){
     state.timer=setInterval(()=>refresh(),REFRESH_MS);
   }catch(error){
     console.error(error);setStatus("Erro ao conectar: "+error.message);
-    sendAlert("Falha na conexão",error.message,$("failureAlert").checked);
-    toast("Confira sua conexão e tente novamente.");
+    if(!state.connectionFailed){state.connectionFailed=true;sendAlert("Falha na conexão",error.message,$("failureAlert").checked)}
+    setTimeout(start,15000);
   }
 }
 start();
