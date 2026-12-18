@@ -41,18 +41,17 @@ function candleChange(c){return c.open?((c.close-c.open)/c.open)*100:0}
 function volumeLabel(c){return c.amount>0?fmt(c.amount,0)+" USDT":fmt(c.volume,0)+" contratos"}
 function avg(arr){return arr.length?arr.reduce((s,c)=>s+c.volume,0)/arr.length:0}
 function renderEvent(prefix,c){if(!c){$(prefix+"Volume").textContent="—";$(prefix+"Time").textContent="Sem dados";$(prefix+"Change").textContent="—";$(prefix+"Open").textContent="—";$(prefix+"Close").textContent="—";return}$(prefix+"Volume").textContent=volumeLabel(c);$(prefix+"Time").textContent=dateTime(c.time);$(prefix+"Change").textContent=(candleChange(c)>=0?"+":"")+fmt(candleChange(c),3)+"%";$(prefix+"Open").textContent=money(c.open);$(prefix+"Close").textContent=money(c.close)}
-function render(candles){const closed=candles.filter(c=>(c.time+MINUTE)*1000<=Date.now());if(!closed.length)return;const positive=closed.filter(c=>c.close>=c.open),negative=closed.filter(c=>c.close<c.open);const buy=positive.reduce((a,b)=>!a||b.volume>a.volume?b:a,null),sell=negative.reduce((a,b)=>!a||b.volume>a.volume?b:a,null);renderEvent("buy",buy);renderEvent("sell",sell);const last=closed[closed.length-1],baseline=closed.slice(-61,-1),average=avg(baseline),ratio=average?last.volume/average:0;$("lastVolume").textContent=volumeLabel(last);$("averageVolume").textContent="Média: "+fmt(average,0)+" contratos";$("volumeMeter").style.width=Math.min(100,ratio/4*100)+"%";$("volumeComparison").textContent=average?fmt(ratio*100,0)+"% da média das 60 velas anteriores.":"Calculando média…";$("updatedAt").textContent=new Date().toLocaleTimeString("pt-BR");}
+function renderDay(closed){const start=new Date().setHours(0,0,0,0)/1000,top=closed.filter(c=>c.time>=start).reduce((a,b)=>!a||b.volume>a.volume?b:a,null);$("dayVolume").textContent=top?volumeLabel(top):"—";$("dayTime").textContent=top?"às "+new Date(top.time*1000).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})+" · desde 00:00":"Sem velas fechadas hoje";$("dayChange").textContent=top?(candleChange(top)>=0?"+":"")+fmt(candleChange(top),3)+"%":"—"}
+function render(candles){const closed=candles.filter(c=>(c.time+MINUTE)*1000<=Date.now());if(!closed.length)return;const positive=closed.filter(c=>c.close>=c.open),negative=closed.filter(c=>c.close<c.open);const buy=positive.reduce((a,b)=>!a||b.volume>a.volume?b:a,null),sell=negative.reduce((a,b)=>!a||b.volume>a.volume?b:a,null);renderEvent("buy",buy);renderEvent("sell",sell);renderDay(closed);const last=closed[closed.length-1],baseline=closed.slice(-61,-1),average=avg(baseline),ratio=average?last.volume/average:0;$("lastVolume").textContent=volumeLabel(last);$("averageVolume").textContent="Média: "+fmt(average,0)+" contratos";$("volumeMeter").style.width=Math.min(100,ratio/4*100)+"%";$("volumeComparison").textContent=average?fmt(ratio*100,0)+"% da média das 60 velas anteriores.":"Calculando média…";$("updatedAt").textContent=new Date().toLocaleTimeString("pt-BR");}
 function checkDataHealth(candles){
   const closed=candles.filter(c=>(c.time+MINUTE)*1000<=Date.now());
   if(!closed.length)return;
   const latest=closed[closed.length-1];
-  if(state.connectionFailed){
-    state.connectionFailed=false;
-    sendAlert("Conexão restabelecida",state.symbol+" · dados recebidos", $("connectionAlert").checked);
-  }else if(!state.lastClosedTime){
-    sendAlert("Monitor conectado",state.symbol+" · dados recebidos da MEXC", $("connectionAlert").checked);
-  }else if(latest.time>state.lastClosedTime){
-    sendAlert("Nova atualização recebida",state.symbol+" · volume da vela atualizado", $("updateAlert").checked);
+  state.connectionFailed=false;
+  if(state.lastClosedTime&&latest.time>state.lastClosedTime){
+    const average=avg(closed.slice(-61,-1)),ratio=average?latest.volume/average:0,factor=Number($("volumeFactor").value)||2;
+    if(ratio>=factor)sendAlert("Volume acima da média",state.symbol+" · "+fmt(ratio,1)+"× a média das 60 velas anteriores ("+volumeLabel(latest)+")",$("volumeAlert").checked);
+    else sendAlert("Nova vela recebida",state.symbol+" · "+fmt(ratio,1)+"× a média",$("updateAlert").checked);
   }
   state.lastClosedTime=Math.max(state.lastClosedTime,latest.time);
 }
