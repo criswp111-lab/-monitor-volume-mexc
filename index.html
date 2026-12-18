@@ -33,6 +33,11 @@
       <div id="searchResults" class="search-results" hidden></div>
     </section>
 
+    <section class="day-card">
+      <div><p class="eyebrow">MAIOR VOLUME DE HOJE</p><strong id="dayVolume">—</strong></div>
+      <div class="day-meta"><span id="dayTime">Aguardando dados</span><b id="dayChange">—</b></div>
+    </section>
+
     <section class="section-block">
       <div class="section-heading"><div><p class="eyebrow">DESTAQUES DAS ÚLTIMAS 5 DIAS</p><h2>Maiores volumes por direção</h2></div></div>
       <div class="event-grid">
@@ -64,7 +69,8 @@
       <div class="section-heading"><div><p class="eyebrow">PREFERÊNCIAS</p><h2>Alertas</h2></div></div>
       <label class="toggle-row"><span><b>Ativar alertas</b><small>Mensagens e avisos sonoros</small></span><input id="alertsEnabled" type="checkbox" checked><i></i></label>
       <label class="toggle-row"><span><b>Som</b><small>Toque curto ao receber um aviso</small></span><input id="soundAlert" type="checkbox" checked><i></i></label>
-      <label class="toggle-row"><span><b>Conexão</b><small>Quando conectar ou reconectar</small></span><input id="connectionAlert" type="checkbox" checked><i></i></label>
+      <label class="toggle-row"><span><b>Volume acima da média</b><small>Quando uma vela fechar acima do limite abaixo</small></span><input id="volumeAlert" type="checkbox" checked><i></i></label>
+      <label class="toggle-row"><span><b>Limite do volume</b><small>Vezes a média das 60 velas anteriores</small></span><select id="volumeFactor"><option value="1.5">1,5×</option><option value="2" selected>2×</option><option value="3">3×</option><option value="5">5×</option></select></label>
       <label class="toggle-row"><span><b>Atualização de vela</b><small>Quando uma nova vela fechar</small></span><input id="updateAlert" type="checkbox"><i></i></label>
       <label class="toggle-row"><span><b>Falha de conexão</b><small>Quando não conseguir buscar dados</small></span><input id="failureAlert" type="checkbox" checked><i></i></label>
       <button id="enableNotifications" class="secondary-button" type="button">Permitir notificações neste celular</button>
