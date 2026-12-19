@@ -1,6 +1,6 @@
 // Proxy somente-leitura para dados PÚBLICOS de futuros da MEXC. Sem chaves, sem ordens.
 const UPSTREAM = 'https://api.mexc.com/api/v1/contract';
-const ORIGINS = ['https://criswp111-lab.github.io', 'http://localhost:8000'];
+const ORIGINS = ['https://criswp111-lab.github.io', 'https://localhost', 'capacitor://localhost', 'http://localhost', 'http://localhost:8000'];
 
 // Lista fechada de rotas: [padrão, cache em segundos]
 const ROUTES = [
